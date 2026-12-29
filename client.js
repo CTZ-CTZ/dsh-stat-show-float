@@ -491,8 +491,8 @@ window.__ModuleLoader__.load({
     /** Minimal data-card styling: thin borders, tabular figures, no heavy chrome. */
     const CSS = `
 @property --ufw-orbit-angle{syntax:'<angle>';inherits:false;initial-value:0deg}
-.ufw-root{position:fixed;z-index:2147481000;box-sizing:border-box;color:var(--dsw-alias-label-primary,#161616);font-family:var(--dsw-font-family,system-ui);font-size:12px;line-height:1.5;--ufw-accent:var(--dsw-alias-state-business-primary,#4d6bfe);--ufw-border:var(--dsw-alias-border-l1,rgba(0,0,0,.09));--ufw-muted:var(--dsw-alias-label-tertiary,#8a8f98);--ufw-secondary:var(--dsw-alias-label-secondary,#555)}
-.ufw-card{position:relative;box-sizing:border-box;display:flex;flex-direction:column;width:320px;height:auto;min-height:0;max-width:calc(100vw - 16px);max-height:calc(100vh - 32px);border:1px solid var(--ufw-border);border-radius:14px;background:var(--dsw-alias-bg-layer-2,#fff);box-shadow:var(--dsw-elevation-panel,0 14px 36px rgba(0,0,0,.14));overflow:hidden}
+.ufw-root{position:fixed;z-index:2147481000;box-sizing:border-box;color:var(--dsw-alias-label-primary,#161616);font-family:var(--dsw-font-family,system-ui);font-size:12px;line-height:1.5;--ufw-accent:var(--dsw-alias-state-business-primary,#4d6bfe);--ufw-border:var(--dsw-alias-border-l1,rgba(0,0,0,.09));--ufw-muted:var(--dsw-alias-label-tertiary,#8a8f98);--ufw-secondary:var(--dsw-alias-label-secondary,#555);-webkit-app-region:no-drag}
+.ufw-card{position:relative;box-sizing:border-box;display:flex;flex-direction:column;width:320px;height:auto;min-height:0;max-width:calc(100vw - 16px);max-height:calc(100vh - 32px);border:1px solid var(--ufw-border);border-radius:14px;background:var(--dsw-alias-bg-layer-2,#fff);box-shadow:var(--dsw-elevation-panel,0 14px 36px rgba(0,0,0,.14));overflow:hidden;-webkit-app-region:no-drag}
 .ufw-effect{position:absolute;inset:0;pointer-events:none;z-index:0;border-radius:inherit;overflow:hidden}
 .ufw-main{position:relative;z-index:1;display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
 .ufw-resize{position:absolute;z-index:3;width:14px;height:14px;touch-action:none}
@@ -582,7 +582,7 @@ window.__ModuleLoader__.load({
 .ufw-tick-static{display:block;white-space:nowrap}
 @keyframes ufw-tick-out{from{transform:translateY(0);opacity:1}to{transform:translateY(-100%);opacity:0}}
 @keyframes ufw-tick-in{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
-.ufw-collapsed{position:relative;display:flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--ufw-border);border-radius:999px;background:var(--dsw-alias-bg-layer-2,#fff);box-shadow:var(--dsw-elevation-panel,0 8px 22px rgba(0,0,0,.14));cursor:grab;touch-action:none;font:inherit;font-size:11.5px;color:var(--dsw-alias-label-primary,#161616);white-space:nowrap}
+.ufw-collapsed{position:relative;display:flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--ufw-border);border-radius:999px;background:var(--dsw-alias-bg-layer-2,#fff);box-shadow:var(--dsw-elevation-panel,0 8px 22px rgba(0,0,0,.14));cursor:grab;touch-action:none;font:inherit;font-size:11.5px;color:var(--dsw-alias-label-primary,#161616);white-space:nowrap;-webkit-app-region:no-drag}
 .ufw-collapsed > .ufw-collapsed-seg{position:relative;z-index:1}
 .ufw-collapsed > .ufw-flow{z-index:0}
 .ufw-collapsed:active{cursor:grabbing}
@@ -1674,7 +1674,7 @@ window.__ModuleLoader__.load({
 
       if (collapsed) {
         return ReactDOM.createPortal(
-          h('div', { ref: rootRef, className: 'ufw-root', style: rootStyle, 'data-stat-show-float': 'true', 'data-effect': activeEffect, 'data-idle': inProgress ? undefined : 'true' },
+          h('div', { ref: rootRef, className: 'ufw-root', style: rootStyle, 'data-stat-show-float': 'true', 'data-window-drag-exclude': 'true', 'data-effect': activeEffect, 'data-idle': inProgress ? undefined : 'true' },
             h('button', {
               type: 'button',
               className: 'ufw-collapsed',
@@ -1884,6 +1884,7 @@ window.__ModuleLoader__.load({
           className: 'ufw-root',
           style: rootStyle,
           'data-stat-show-float': 'true',
+          'data-window-drag-exclude': 'true',
           'data-effect': activeEffect,
           'data-idle': inProgress ? undefined : 'true',
         }, [
