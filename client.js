@@ -582,20 +582,16 @@ window.__ModuleLoader__.load({
 .ufw-tick-static{display:block;white-space:nowrap}
 @keyframes ufw-tick-out{from{transform:translateY(0);opacity:1}to{transform:translateY(-100%);opacity:0}}
 @keyframes ufw-tick-in{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
-.ufw-collapsed{position:relative;display:flex;align-items:baseline;gap:6px;padding:6px 11px;border:1px solid var(--ufw-border);border-radius:999px;background:var(--dsw-alias-bg-layer-2,#fff);box-shadow:var(--dsw-elevation-panel,0 8px 22px rgba(0,0,0,.14));cursor:grab;touch-action:none;font:inherit;font-size:11.5px;color:var(--dsw-alias-label-primary,#161616);white-space:nowrap}
+.ufw-collapsed{position:relative;display:flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--ufw-border);border-radius:999px;background:var(--dsw-alias-bg-layer-2,#fff);box-shadow:var(--dsw-elevation-panel,0 8px 22px rgba(0,0,0,.14));cursor:grab;touch-action:none;font:inherit;font-size:11.5px;color:var(--dsw-alias-label-primary,#161616);white-space:nowrap}
 .ufw-collapsed > .ufw-collapsed-seg{position:relative;z-index:1}
 .ufw-collapsed > .ufw-flow{z-index:0}
 .ufw-collapsed:active{cursor:grabbing}
-.ufw-collapsed-seg{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}
+.ufw-collapsed-seg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .ufw-collapsed-seg .ufw-ring{align-self:center}
-.ufw-collapsed-label{font-size:10px;font-weight:400;color:var(--ufw-muted)}
-.ufw-collapsed-cost{font-variant-numeric:tabular-nums;font-weight:600}
-.ufw-collapsed-percent{font-size:11px;color:var(--ufw-secondary);font-variant-numeric:tabular-nums}
-.ufw-collapsed-speed{font-size:11px;font-weight:600;color:var(--dsw-alias-label-primary,#161616);font-variant-numeric:tabular-nums}
-.ufw-collapsed-tokens{font-size:11px;font-weight:600;color:var(--dsw-alias-label-primary,#161616);font-variant-numeric:tabular-nums}
+.ufw-collapsed-ico{flex:none;display:block;color:var(--ufw-muted)}
+.ufw-collapsed-value{font-size:11px;font-weight:600;color:var(--dsw-alias-label-primary,#161616);font-variant-numeric:tabular-nums}
 .ufw-collapsed:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary,#161616) 5%,var(--dsw-alias-bg-layer-2,#fff))}
 .ufw-collapsed:focus-visible{outline:2px solid var(--ufw-accent);outline-offset:2px}
-.ufw-collapsed-label{color:var(--ufw-muted);font-size:10px}
 .ufw-flow{position:absolute;inset:0;border-radius:inherit;pointer-events:none;overflow:hidden}
 .ufw-root[data-effect="flow"] .ufw-flow::before{content:"";position:absolute;inset:-1px;border-radius:inherit;background:conic-gradient(from 0deg,transparent 0deg,transparent 302deg,color-mix(in srgb,var(--ufw-accent) 55%,transparent) 330deg,transparent 352deg);animation:ufw-flow 7s linear infinite;padding:1px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;opacity:.7}
 .ufw-root[data-effect="breathe"] .ufw-effect::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ufw-accent) 55%,transparent),inset 0 0 26px color-mix(in srgb,var(--ufw-accent) 28%,transparent);animation:ufw-breathe 3.6s ease-in-out infinite}
@@ -681,6 +677,44 @@ window.__ModuleLoader__.load({
           transform: `rotate(-90 ${size / 2} ${size / 2})`,
           style: { stroke: color },
         }),
+      ])
+    }
+
+    /** Small gauge icon standing in for the collapsed pill's output-speed label. */
+    function SpeedIcon({ size = 13 }) {
+      return h('svg', {
+        className: 'ufw-collapsed-ico',
+        viewBox: '0 0 16 16',
+        width: String(size),
+        height: String(size),
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.3,
+        strokeLinecap: 'round',
+        'aria-hidden': 'true',
+      }, [
+        h('circle', { key: 'dial', cx: 8, cy: 8, r: 6, opacity: 0.55 }),
+        h('path', { key: 'needle', d: 'M8 8l3.2-2.6' }),
+        h('circle', { key: 'hub', cx: 8, cy: 8, r: 1, fill: 'currentColor', stroke: 'none' }),
+      ])
+    }
+
+    /** Small database icon standing in for the collapsed pill's total-token label. */
+    function TokensIcon({ size = 13 }) {
+      return h('svg', {
+        className: 'ufw-collapsed-ico',
+        viewBox: '0 0 16 16',
+        width: String(size),
+        height: String(size),
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.3,
+        strokeLinecap: 'round',
+        'aria-hidden': 'true',
+      }, [
+        h('ellipse', { key: 'top', cx: 8, cy: 3.6, rx: 4.4, ry: 1.8 }),
+        h('path', { key: 'body', d: 'M3.6 3.6v4.3c0 1 1.97 1.8 4.4 1.8s4.4-.8 4.4-1.8V3.6' }),
+        h('path', { key: 'base', d: 'M3.6 7.9v4.4c0 1 1.97 1.8 4.4 1.8s4.4-.8 4.4-1.8V7.9' }),
       ])
     }
 
@@ -1649,7 +1683,7 @@ window.__ModuleLoader__.load({
                 tokens: briefTokenText,
                 percent: context === null ? '—' : `${context.percent}%`,
               }),
-              title: t('window.pillHint'),
+              title: `${t('window.speed')} ${briefSpeedText} · ${t('window.tokens')} ${briefTokenText} · ${t('window.context')} ${context === null ? '—' : `${context.percent}%`} · ${t('window.pillHint')}`,
               onClick: onPillClick,
               onPointerDown: onPillPointerDown,
               onPointerMove: onPillPointerMove,
@@ -1659,18 +1693,17 @@ window.__ModuleLoader__.load({
               h('span', { key: 'effect', className: 'ufw-effect', 'aria-hidden': 'true', ref: layerRef }),
               activeEffect === 'flow' ? h('span', { key: 'flow', className: 'ufw-flow', 'aria-hidden': 'true' }) : null,
               h('span', { key: 'speed', className: 'ufw-collapsed-seg' }, [
-                h('span', { key: 'label', className: 'ufw-collapsed-label' }, t('window.speed')),
-                h('span', { key: 'value', className: 'ufw-collapsed-speed' }, h(SlideValue, { text: briefSpeedText })),
+                h(SpeedIcon, { key: 'icon' }),
+                h('span', { key: 'value', className: 'ufw-collapsed-value' }, h(SlideValue, { text: briefSpeedText })),
               ]),
               h('span', { key: 'tokens', className: 'ufw-collapsed-seg' }, [
-                h('span', { key: 'label', className: 'ufw-collapsed-label' }, t('window.tokens')),
-                h('span', { key: 'value', className: 'ufw-collapsed-tokens' }, h(SlideValue, { text: briefTokenText })),
+                h(TokensIcon, { key: 'icon' }),
+                h('span', { key: 'value', className: 'ufw-collapsed-value' }, h(SlideValue, { text: briefTokenText })),
               ]),
               h('span', { key: 'context', className: 'ufw-collapsed-seg' }, [
-                h('span', { key: 'label', className: 'ufw-collapsed-label' }, t('window.context')),
-                h('span', { key: 'percent', className: 'ufw-collapsed-percent' },
-                  h(SlideValue, { text: context === null ? '—' : `${context.percent}%` })),
                 h(ContextRing, { key: 'ring', context, size: 16 }),
+                h('span', { key: 'percent', className: 'ufw-collapsed-value' },
+                  h(SlideValue, { text: context === null ? '—' : `${context.percent}%` })),
               ]),
             ]),
           ),
