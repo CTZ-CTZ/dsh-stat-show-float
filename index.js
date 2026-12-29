@@ -101,6 +101,7 @@ const PRICES_PATH = '/plugin/stat-show-float/prices'
 const EFFECTS_PATH = '/plugin/stat-show-float/effects'
 const EFFECT_FILE_BASE = '/plugin/stat-show-float/effects/file'
 const SUBAGENT_PATH = '/plugin/stat-show-float/subagents'
+const GROUP_PATH = '/plugin/stat-show-float/group'
 const EFFECT_FILE_PREFIX = `${EFFECT_FILE_BASE}/`
 
 const BODY_LIMIT_BYTES = 64 * 1024
@@ -392,6 +393,58 @@ async function collectSubagentUsage(ctx, parentId) {
 /** Register the projection unit and the HTTP surface. */
 export async function apply(ctx) {
   await ctx.sessionProjections.register(statShowFloatProjectionDefinition)
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: GROUP_PATH,
+    handler: async (req, res) => {
+      if (req.method !== 'GET') {
+        res.statusCode = 405
+        res.setHeader('allow', 'GET')
+        res.end()
+        return
+      }
+      let ids = []
+      try {
+        const raw = new URL(req.url ?? '', 'http://localhost').searchParams.get('ids') ?? ''
+        ids = raw.split(',')
+      } catch {
+        ids = []
+      }
+      if (ids.length === 0 || (ids.length === 1 && ids[0].trim() === '')) {
+        sendJson(res, 400, { ok: false, code: 'missing-ids' })
+        return
+      }
+      try {
+        const seen = new Set()
+        const sessions = []
+        for (const rawId of ids) {
+          const id = rawId.trim()
+          if (id === '' || seen.has(id)) continue
+          seen.add(id)
+          if (seen.size > 96) break
+          const live = ctx.sessions.get(id)
+          if (live === undefined) continue
+          try {
+            const snapshot = ctx.sessionProjections.getProjections(live, ['tokenUsage', 'sessionStats', 'contextPressure', 'turnBoundary'])
+            const values = snapshot?.values ?? {}
+            sessions.push({
+              id,
+              tokenUsage: values.tokenUsage ?? null,
+              sessionStats: values.sessionStats ?? null,
+              contextPressure: values.contextPressure ?? null,
+              turnBoundary: values.turnBoundary ?? null,
+            })
+          } catch {
+            // Skip one unreadable session; the rest still aggregate.
+          }
+        }
+        sendJson(res, 200, { ok: true, sessions })
+      } catch {
+        sendJson(res, 500, { ok: false, code: 'group-failed' })
+      }
+    },
+  }), 'stat-show-float: group usage route')
 
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',

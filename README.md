@@ -4,8 +4,10 @@
 
 > **Fork 说明（CTZ-CTZ/dsh-stat-show-float）**
 >
-> 本仓库 fork 自 [RaiuSuinTawo/dsh-stat-show-float](https://github.com/RaiuSuinTawo/dsh-stat-show-float)，为适配 DSH `0.4.0-rc.2` 做了以下修改（版本号 `0.1.0-compat.1`）：
+> 本仓库 fork 自 [RaiuSuinTawo/dsh-stat-show-float](https://github.com/RaiuSuinTawo/dsh-stat-show-float)，为适配 DSH `0.4.0-rc.2` 做了以下修改（版本号 `0.1.0-compat.2`）：
 >
+> - **群聊统计（DS Bot）**：自动识别 DS Bot 群聊并聚合群会话数据——Token 总量为所有群成员会话累计，上下文占用取当前成员会话中占用最大的值，输出速度为当前成员会话速度之和；详情页“本轮”按成员列出各自输出速度、总速度与平均速度。
+> - 新增宿主路由 `/plugin/stat-show-float/group`，供前端按会话读取实时统计投影。
 > - **兼容 DSH 0.4**：投影读取改用 `ctx.sessionProjections.getProjections()`；移除已失效的 `connection.requestRejection`；`engines.dsh` 放宽为 `>=0.4.0-rc.2 <0.5.0`。
 > - **界面不显示费用信息**：去掉各项费用读数、计费单价设置与价格诊断（内部计价代码保留，`ctx.statShowFloat` 服务不变）。
 > - **浮窗/胶囊改为不透明实色**（使用主题 `--dsw-alias-bg-layer-2`）。

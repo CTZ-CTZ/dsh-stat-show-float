@@ -24,6 +24,7 @@ window.__ModuleLoader__.load({
     }
     const PRICES_URL = '/plugin/stat-show-float/prices'
     const EFFECTS_URL = '/plugin/stat-show-float/effects'
+    const GROUP_URL = '/plugin/stat-show-float/group'
     const STORAGE = {
       position: 'stat-show-float.position',
       size: 'stat-show-float.size.v5',
@@ -61,6 +62,10 @@ window.__ModuleLoader__.load({
       'window.title': '用量',
       'window.turn': '第 {turn} 轮',
       'window.turnShort': '第 {turn} 轮',
+      'window.groupSpeedTotal': '总速度',
+      'window.groupSpeedAvg': '平均速度',
+      'window.groupSessions': '各会话',
+      'window.groupTitle': '群聊',
       'window.inProgress': '本轮进行中',
       'window.previous': '上轮',
       'window.context': '上下文占用',
@@ -134,6 +139,10 @@ window.__ModuleLoader__.load({
       'window.title': 'Usage',
       'window.turn': 'Turn {turn}',
       'window.turnShort': 'Turn {turn}',
+      'window.groupSpeedTotal': 'Total speed',
+      'window.groupSpeedAvg': 'Average speed',
+      'window.groupSessions': 'per session',
+      'window.groupTitle': 'Group',
       'window.inProgress': 'turn in progress',
       'window.previous': 'last turn',
       'window.context': 'Context',
@@ -865,8 +874,113 @@ window.__ModuleLoader__.load({
       }
     })()
 
+    /** Read the DS Bot roster to recognise a group-chat view (same-origin API). */
+    async function readDsBotRooms() {
+      try {
+        const response = await fetch('/api/bot', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            endpoint: 'state',
+            payload: {
+              since: -1,
+              models: '',
+              live: null,
+              liveVersions: {},
+              locale: LANG === 'zh' ? 'zh' : 'en',
+              avatars: 'ref',
+            },
+          }),
+        })
+        if (!response.ok) return null
+        const data = await response.json()
+        if (data === null || typeof data !== 'object' || data.ok !== true) return null
+        const value = data.value
+        return value !== null && typeof value === 'object' && Array.isArray(value.rooms) ? value : null
+      } catch {
+        return null
+      }
+    }
+
+    /** Whether one DS Bot room row belongs to the currently shown DSH session. */
+    function roomMatchesSession(room, sessionId) {
+      if (room === null || typeof room !== 'object' || typeof sessionId !== 'string' || sessionId === '') return false
+      if (room.id === sessionId || room.sessionId === sessionId) return true
+      for (const key of ['ownParts', 'parts']) {
+        if (Array.isArray(room[key]) && room[key].includes(sessionId)) return true
+      }
+      const members = room.memberSessions
+      if (members !== null && typeof members === 'object') {
+        for (const value of Object.values(members)) if (value === sessionId) return true
+      }
+      return false
+    }
+
+    /** Every DSH session whose usage belongs to a DS Bot group room. */
+    function roomSessionIds(room) {
+      const ids = new Set()
+      const add = (value) => { if (typeof value === 'string' && value !== '') ids.add(value) }
+      add(room?.sessionId)
+      add(room?.id)
+      for (const key of ['ownParts', 'parts']) {
+        if (Array.isArray(room?.[key])) for (const value of room[key]) add(value)
+      }
+      if (room?.memberSessions !== null && typeof room?.memberSessions === 'object') {
+        for (const value of Object.values(room.memberSessions)) add(value)
+      }
+      return [...ids]
+    }
+
+    /** Human labels for the sessions of one DS Bot room. */
+    function groupSessionLabels(room, bots) {
+      const labels = {}
+      const botNames = new Map()
+      if (Array.isArray(bots)) {
+        for (const bot of bots) {
+          if (bot !== null && typeof bot === 'object' && typeof bot.id === 'string') {
+            botNames.set(bot.id, typeof bot.name === 'string' && bot.name !== '' ? bot.name : bot.id)
+          }
+        }
+      }
+      const own = LANG === 'zh' ? '群会话' : 'Group session'
+      const ownOld = LANG === 'zh' ? '群会话·历史' : 'Group session (old)'
+      const memberOld = LANG === 'zh' ? '成员会话·历史' : 'Member session (old)'
+      const add = (id, label) => { if (typeof id === 'string' && id !== '' && labels[id] === undefined) labels[id] = label }
+      add(room?.sessionId, own)
+      for (const part of room?.ownParts ?? []) add(part, ownOld)
+      if (room?.memberSessions !== null && typeof room?.memberSessions === 'object') {
+        for (const [botId, sid] of Object.entries(room.memberSessions)) add(sid, botNames.get(botId) ?? botId)
+      }
+      for (const part of room?.parts ?? []) add(part, memberOld)
+      return labels
+    }
+
+    /** Current per-member sessions of a group room (archived parts excluded). */
+    function roomCurrentSessionIds(room) {
+      const ids = new Set()
+      const add = (value) => { if (typeof value === 'string' && value !== '') ids.add(value) }
+      add(room?.sessionId)
+      if (room?.memberSessions !== null && typeof room?.memberSessions === 'object') {
+        for (const value of Object.values(room.memberSessions)) add(value)
+      }
+      if (ids.size === 0) add(room?.id)
+      return [...ids]
+    }
+
+    function sameIdList(a, b) {
+      if (a === b) return true
+      if (a === null || b === null || a.length !== b.length) return false
+      for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false
+      return true
+    }
+
+    function useNoStatShowSessions() {
+      return undefined
+    }
+
     /** One floating card, mounted from a hidden session-scoped composer dock entry. */
-    function FloatingUsage({ useProjection, useChat }) {
+    function FloatingUsage({ useProjection, useChat, useSessions, sessionId }) {
       const projected = useProjection('statShowFloat')
       const tokenUsageRaw = useProjection('tokenUsage')
       const sessionStatsRaw = useProjection('sessionStats')
@@ -874,6 +988,167 @@ window.__ModuleLoader__.load({
       const breakdown = useProjection('contextBreakdown')
       const modelSelection = useProjection('modelSelection')
       const turnBoundary = useProjection('turnBoundary')
+
+      const [dsGroupIds, setDsGroupIds] = React.useState(null)
+      const [dsGroupCurrentIds, setDsGroupCurrentIds] = React.useState(null)
+      const [dsGroupLabels, setDsGroupLabels] = React.useState({})
+      const [groupRemote, setGroupRemote] = React.useState(null)
+      React.useEffect(() => {
+        if (typeof sessionId !== 'string' || sessionId === '') return undefined
+        let cancelled = false
+        let timer = 0
+        const refresh = async () => {
+          const value = await readDsBotRooms()
+          const rooms = value?.rooms ?? null
+          if (cancelled) return
+          const found = rooms === null ? null : (rooms.find((room) => roomMatchesSession(room, sessionId)) ?? null)
+          const next = found === null ? null : (roomSessionIds(found).length > 0 ? roomSessionIds(found) : null)
+          setDsGroupIds((previous) => (sameIdList(previous, next) ? previous : next))
+          const currentIds = found === null ? null : roomCurrentSessionIds(found)
+          setDsGroupCurrentIds((previous) => (sameIdList(previous, currentIds) ? previous : currentIds))
+          const labels = found === null ? {} : groupSessionLabels(found, value?.bots)
+          setDsGroupLabels((previous) => (JSON.stringify(previous) === JSON.stringify(labels) ? previous : labels))
+          const delay = rooms === null ? 30000 : (found === null ? 15000 : 4000)
+          timer = window.setTimeout(refresh, delay)
+        }
+        refresh()
+        return () => { cancelled = true; window.clearTimeout(timer) }
+      }, [sessionId])
+
+      const useSessionsSafe = typeof useSessions === 'function' ? useSessions : useNoStatShowSessions
+      const sessionsList = useSessionsSafe((list) => list)
+      const groupSessionKey = dsGroupIds === null ? '' : dsGroupIds.join('\u0001')
+      React.useEffect(() => {
+        if (dsGroupIds === null || dsGroupIds.length === 0) {
+          setGroupRemote(null)
+          return undefined
+        }
+        let cancelled = false
+        let timer = 0
+        const load = async () => {
+          try {
+            const response = await fetch(`${GROUP_URL}?ids=${encodeURIComponent(dsGroupIds.join(','))}`, {
+              cache: 'no-store',
+              credentials: 'same-origin',
+            })
+            if (response.ok) {
+              const data = await response.json()
+              if (!cancelled && data !== null && typeof data === 'object' && Array.isArray(data.sessions)) {
+                const map = {}
+                for (const entry of data.sessions) if (entry !== null && typeof entry.id === 'string') map[entry.id] = entry
+                setGroupRemote((previous) => (JSON.stringify(previous) === JSON.stringify(map) ? previous : map))
+              }
+            }
+          } catch {
+            // Leave any earlier remote values in place; the client list may still have data.
+          }
+          if (!cancelled) timer = window.setTimeout(load, 8000)
+        }
+        load()
+        return () => { cancelled = true; window.clearTimeout(timer) }
+      }, [groupSessionKey])
+      const groupStats = React.useMemo(() => {
+        if (dsGroupIds === null || dsGroupIds.length === 0) return null
+        let input = 0
+        let cacheRead = 0
+        let cacheWrite = 0
+        let output = 0
+        let turns = 0
+        let steps = 0
+        let llmMs = 0
+        let toolMs = 0
+        let decodeMs = 0
+        let decodeTokens = 0
+        let anyUsage = false
+        let anyStats = false
+        let inProgress = false
+        let context = null
+        const perSession = []
+        let speedSum = 0
+        let speedCount = 0
+        const currentSet = new Set(dsGroupCurrentIds ?? [])
+        for (const id of dsGroupIds) {
+          const isCurrent = currentSet.size === 0 || currentSet.has(id)
+          const baseValues = sessionsList?.projectionsBySession?.[id]?.values ?? null
+          const remote = groupRemote?.[id] ?? null
+          const usage = remote?.tokenUsage ?? baseValues?.tokenUsage ?? null
+          if (usage !== undefined && usage !== null) {
+            anyUsage = true
+            input += usage.uncachedInputTokens ?? 0
+            cacheRead += usage.cacheReadTokens ?? 0
+            cacheWrite += usage.cacheWriteTokens ?? 0
+            output += usage.outputTokens ?? 0
+          }
+          const stats = remote?.sessionStats ?? baseValues?.sessionStats ?? null
+          if (stats !== undefined && stats !== null) {
+            anyStats = true
+            turns += stats.turns ?? 0
+            steps += stats.steps ?? 0
+            llmMs += stats.llmMs ?? 0
+            toolMs += stats.toolMs ?? 0
+            decodeMs += stats.decodeMs ?? 0
+            decodeTokens += stats.decodeTokens ?? 0
+          }
+          const sessionDecodeMs = stats?.decodeMs ?? 0
+          const sessionDecodeTokens = stats?.decodeTokens ?? 0
+          const sessionSpeed = sessionDecodeMs > 0 && sessionDecodeTokens > 0
+            ? sessionDecodeTokens / (sessionDecodeMs / 1000)
+            : null
+          if (isCurrent && sessionSpeed !== null) {
+            speedSum += sessionSpeed
+            speedCount += 1
+          }
+          const sessionTokens = usage !== undefined && usage !== null
+            ? (usage.uncachedInputTokens ?? 0) + (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0) + (usage.outputTokens ?? 0)
+            : 0
+          if (isCurrent && (sessionSpeed !== null || sessionTokens > 0 || stats !== null)) {
+            perSession.push({
+              id,
+              label: dsGroupLabels[id] ?? `${id.slice(0, 6)}…`,
+              speed: sessionSpeed,
+              tokens: sessionTokens,
+            })
+          }
+          const tb = remote?.turnBoundary ?? baseValues?.turnBoundary ?? null
+          if (isCurrent && tb !== undefined && tb !== null && typeof tb.openTurnStartSeq === 'number') inProgress = true
+          const pressure = remote?.contextPressure ?? baseValues?.contextPressure ?? null
+          if (isCurrent && pressure !== undefined && pressure !== null) {
+            const occupancy = contextOccupancy(pressure)
+            if (occupancy !== null && (context === null || occupancy.used > context.used)) context = occupancy
+          }
+        }
+        if (!anyUsage && !anyStats && context === null) return null
+        const prompt = input + cacheRead + cacheWrite
+        const total = prompt + output
+        return {
+          inProgress,
+          perSession,
+          speedTotal: speedCount > 0 ? speedSum : null,
+          speedAvg: speedCount > 0 ? speedSum / speedCount : null,
+          session: {
+            turns: anyStats ? turns : null,
+            steps: anyStats ? steps : null,
+            llmMs: anyStats ? llmMs : null,
+            toolMs: anyStats ? toolMs : null,
+            ttftMs: null,
+            ttftSteps: null,
+            input,
+            cacheRead,
+            cacheWrite,
+            output,
+            total,
+            cacheHit: prompt === 0 ? null : (cacheRead / prompt) * 100,
+            cost: 0,
+            costKnown: false,
+            models: [],
+            avgTokensPerTurn: turns > 0 ? total / turns : null,
+            totalTimeMs: llmMs > 0 || toolMs > 0 ? llmMs + toolMs : null,
+            speed: speedCount > 0 ? speedSum : null,
+            context,
+            breakdown: null,
+          },
+        }
+      }, [groupSessionKey, sessionsList, groupRemote, dsGroupLabels, dsGroupCurrentIds])
 
       const latestTurnNumber = useChat((snapshot) => {
         const order = snapshot?.timeline?.turnOrder
@@ -984,7 +1259,9 @@ window.__ModuleLoader__.load({
 
       const turnUsage = tokenUsageRaw?.totals ?? tokenUsageRaw
       const sessionStats = sessionStatsRaw?.totals ?? sessionStatsRaw
-      const context = React.useMemo(() => contextOccupancy(pressure), [pressure])
+      const baseContext = React.useMemo(() => contextOccupancy(pressure), [pressure])
+      const groupSession = groupStats?.session ?? null
+      const context = groupSession?.context ?? baseContext
 
       const pricedTurns = React.useMemo(() => {
         const turns = Array.isArray(projected?.turns) ? projected.turns : []
@@ -1009,9 +1286,10 @@ window.__ModuleLoader__.load({
       const turnBoundaryOpen = turnBoundary === undefined || turnBoundary === null
         ? null
         : typeof turnBoundary.openTurnStartSeq === 'number'
-      const inProgress = turnBoundaryOpen === null
+      const baseInProgress = turnBoundaryOpen === null
         ? latestTurnChatState === 'open' || (latestTurnChatState === 'unknown' && streaming)
         : turnBoundaryOpen
+      const inProgress = groupStats !== null ? groupStats.inProgress === true : baseInProgress
       const parentSessionId = typeof projected?.sessionId === 'string' ? projected.sessionId : null
       React.useEffect(() => {
         setSubagentUsage(null)
@@ -1042,6 +1320,7 @@ window.__ModuleLoader__.load({
       const activeEffect = inProgress ? effectId : 'none'
 
       const session = React.useMemo(() => {
+        if (groupStats?.session !== null && groupStats?.session !== undefined) return groupStats.session
         const buckets = Array.isArray(projected?.totals) ? projected.totals : []
         const models = groupModels(buckets, priceDoc)
         let cost = 0
@@ -1100,7 +1379,7 @@ window.__ModuleLoader__.load({
             messages: breakdown.messageTokens ?? 0,
           },
         }
-      }, [projected, priceDoc, turnUsage, sessionStats, context, breakdown])
+      }, [projected, priceDoc, turnUsage, sessionStats, context, breakdown, groupStats])
 
       const subagentTurns = React.useMemo(() => {
         const turns = Array.isArray(subagentUsage?.turns) ? subagentUsage.turns : []
@@ -1174,9 +1453,11 @@ window.__ModuleLoader__.load({
       const parentDecodeMs = typeof sessionStats?.decodeMs === 'number' ? sessionStats.decodeMs : 0
       const parentDecodeTokens = typeof sessionStats?.decodeTokens === 'number' ? sessionStats.decodeTokens : 0
       const combinedSessionDecodeMs = parentDecodeMs + subagentAggregate.decodeMs
-      const combinedSessionSpeed = combinedSessionDecodeMs > 0
-        ? (parentDecodeTokens + subagentAggregate.decodeTokens) / (combinedSessionDecodeMs / 1000)
-        : session.speed
+      const combinedSessionSpeed = groupStats !== null
+        ? groupStats.speedTotal
+        : (combinedSessionDecodeMs > 0
+          ? (parentDecodeTokens + subagentAggregate.decodeTokens) / (combinedSessionDecodeMs / 1000)
+          : session.speed)
 
       const selectedModel = modelSelection?.next?.model ?? modelSelection?.lastUsed?.model ?? null
       const liveTokens = streaming && liveSample !== null ? liveSample.tokens : null
@@ -1186,19 +1467,24 @@ window.__ModuleLoader__.load({
       const liveSpeed = liveTokens !== null && liveTokens > 0 && liveElapsedMs >= 400
         ? liveTokens / (liveElapsedMs / 1000)
         : null
-      const liveCombinedSpeed = liveSpeed !== null
-        ? (liveTokens + displayChildDecodeTokens) / (((liveElapsedMs + displayChildDecodeMs) / 1000))
-        : null
+      const liveCombinedSpeed = groupStats !== null
+        ? null
+        : (liveSpeed !== null
+          ? (liveTokens + displayChildDecodeTokens) / (((liveElapsedMs + displayChildDecodeMs) / 1000))
+          : null)
       const livePrice = priceFor(selectedModel, priceDoc)
       const liveCost = liveTokens !== null && liveTokens > 0 && livePrice !== null
         ? (liveTokens * livePrice.output * (isPeakNow() ? 1 : (priceDoc?.offPeakFactor ?? 0.5))) / 1e6
         : null
-      const liveActive = liveTokens !== null && liveTokens > 0
+      const liveActive = groupStats === null && liveTokens !== null && liveTokens > 0
       const displayTotal = combinedSession.total + (liveActive ? liveTokens : 0)
       const displayCost = combinedSession.cost + (liveActive && liveCost !== null ? liveCost : 0)
-      const briefSpeedText = liveCombinedSpeed !== null
-        ? formatSpeed(liveCombinedSpeed)
-        : formatSpeed(combinedTurnSpeed)
+      const groupSpeed = groupSession?.speed ?? null
+      const briefSpeedText = groupSpeed !== null
+        ? formatSpeed(groupSpeed)
+        : liveCombinedSpeed !== null
+          ? formatSpeed(liveCombinedSpeed)
+          : formatSpeed(combinedTurnSpeed)
       const briefTokenText = liveActive ? formatCompactTokens(displayTotal) : formatCompactTokens(combinedSession.total)
       const briefCostText = liveActive && liveCost !== null
         ? costText(displayCost, combinedSession.costKnown)
@@ -1713,10 +1999,12 @@ window.__ModuleLoader__.load({
 
       const ring = context === null ? null : h(ContextRing, { key: 'ring', context, size: 14 })
 
-      const turnLabel = displayTurn === null
-        ? (projected === undefined ? t('window.waiting') : t('window.noTurn'))
-        : t('window.turnShort', { turn: displayTurn.turn })
-      const speedNote = displayTurn === null ? undefined : (displayingPrevious ? t('window.previous') : t('window.thisTurn'))
+      const turnLabel = groupStats !== null
+        ? t('window.groupTitle')
+        : displayTurn === null
+          ? (projected === undefined ? t('window.waiting') : t('window.noTurn'))
+          : t('window.turnShort', { turn: displayTurn.turn })
+      const speedNote = groupStats !== null ? undefined : (displayTurn === null ? undefined : (displayingPrevious ? t('window.previous') : t('window.thisTurn')))
 
       const brief = h('div', { className: 'ufw-brief', key: 'brief' }, [
         h(BriefRow, {
@@ -1795,15 +2083,28 @@ window.__ModuleLoader__.load({
             displayTurn === null ? null : h('span', { key: 'turn', className: 'ufw-note' }, turnLabel),
             displayingPrevious || inProgress ? h('span', { key: 'status', className: 'ufw-note' }, t('window.inProgress')) : null,
           ]),
-          displayTurn === null
-            ? h('div', { className: 'ufw-empty', key: 'empty' }, t('window.noTurn'))
-            : h('div', { key: 'body' }, [
-              h('div', { key: 'stats', className: 'ufw-stats' }, turnStatCells),
-              ...combinedTurnModels.map((model, index) => h(ModelRow, {
-                key: `turn-${model.provider}-${model.model}-${index}`,
-                entry: model,
-              })),
-            ]),
+          (groupStats !== null && groupStats.perSession.length > 0)
+            ? h('div', { key: 'group-body' }, [
+                h('div', { key: 'group-session-note', className: 'ufw-note' }, t('window.groupSessions')),
+                h('div', { key: 'group-stats', className: 'ufw-stats' }, [
+                  ...groupStats.perSession.map((entry, index) => h(Stat, {
+                    key: `group-session-${index}`,
+                    label: entry.label,
+                    value: formatSpeed(entry.speed),
+                  })),
+                  h(Stat, { key: 'group-total', label: t('window.groupSpeedTotal'), value: formatSpeed(groupStats.speedTotal) }),
+                  h(Stat, { key: 'group-avg', label: t('window.groupSpeedAvg'), value: formatSpeed(groupStats.speedAvg) }),
+                ]),
+              ])
+            : (displayTurn === null
+              ? h('div', { className: 'ufw-empty', key: 'empty' }, t('window.noTurn'))
+              : h('div', { key: 'body' }, [
+                h('div', { key: 'stats', className: 'ufw-stats' }, turnStatCells),
+                ...combinedTurnModels.map((model, index) => h(ModelRow, {
+                  key: `turn-${model.provider}-${model.model}-${index}`,
+                  entry: model,
+                })),
+              ])),
         ]),
         h('div', { className: 'ufw-section', key: 'session' }, [
           h('div', { className: 'ufw-section-title', key: 'title' }, [
