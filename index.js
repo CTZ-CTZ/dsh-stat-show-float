@@ -22,7 +22,7 @@ import {
 export const KEY = 'statShowFloat'
 
 /** Services this bundle needs; without them the routes and unit stay unregistered. */
-export const inject = ['sessionProjections', 'webServer', 'connection', 'sessions', 'sessionPersistence']
+export const inject = ['sessionProjections', 'webServer', 'sessions', 'sessionPersistence']
 
 const countSchema = z.number().int().nonnegative()
 const bucketSchema = z.object({
@@ -129,16 +129,6 @@ async function readBody(req, limit = BODY_LIMIT_BYTES) {
     chunks.push(chunk)
   }
   return Buffer.concat(chunks, size).toString('utf8')
-}
-
-/** Reject a cross-origin request through the connection service. */
-function rejectConnection(ctx, req, res) {
-  const connection = ctx.get('connection')
-  const rejection = connection?.requestRejection?.(req)
-  if (rejection === undefined) return false
-  res.statusCode = rejection
-  res.end()
-  return true
 }
 
 /** Non-negative finite rate, or null. */
@@ -357,7 +347,7 @@ async function collectSubagentUsage(ctx, parentId) {
   if (parent === undefined) return { turns: [], sessions: [] }
   let catalog
   try {
-    const snapshot = ctx.sessionProjections.snapshot(parent, ['subagentCatalog'])
+    const snapshot = ctx.sessionProjections.getProjections(parent, ['subagentCatalog'])
     catalog = catalogEntries(snapshot?.values?.subagentCatalog)
   } catch {
     return { turns: [], sessions: [] }
@@ -375,7 +365,7 @@ async function collectSubagentUsage(ctx, parentId) {
     const live = ctx.sessions.get(entry.id)
     if (live !== undefined) {
       try {
-        const snapshot = ctx.sessionProjections.snapshot(live, ['statShowFloat', 'subagentCatalog'])
+        const snapshot = ctx.sessionProjections.getProjections(live, ['statShowFloat', 'subagentCatalog'])
         usage = snapshot?.values?.statShowFloat ?? null
         children = catalogEntries(snapshot?.values?.subagentCatalog)
       } catch {
@@ -407,7 +397,6 @@ export async function apply(ctx) {
     kind: 'exact',
     path: SUBAGENT_PATH,
     handler: async (req, res) => {
-      if (rejectConnection(ctx, req, res)) return
       if (req.method !== 'GET') {
         res.statusCode = 405
         res.setHeader('allow', 'GET')
@@ -436,7 +425,6 @@ export async function apply(ctx) {
     kind: 'exact',
     path: PRICES_PATH,
     handler: async (req, res) => {
-      if (rejectConnection(ctx, req, res)) return
       if (req.method === 'GET') {
         sendJson(res, 200, priceDocument(await readCustomPrices()))
         return
@@ -479,7 +467,6 @@ export async function apply(ctx) {
     kind: 'exact',
     path: EFFECTS_PATH,
     handler: async (req, res) => {
-      if (rejectConnection(ctx, req, res)) return
       if (req.method !== 'GET') {
         res.statusCode = 405
         res.setHeader('allow', 'GET')
@@ -495,7 +482,6 @@ export async function apply(ctx) {
     kind: 'prefix',
     path: EFFECT_FILE_BASE,
     handler: async (req, res) => {
-      if (rejectConnection(ctx, req, res)) return
       if (req.method !== 'GET') {
         res.statusCode = 405
         res.setHeader('allow', 'GET')

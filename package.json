@@ -1,6 +1,6 @@
 {
   "name": "dsh-stat-show-float",
-  "version": "0.1.0",
+  "version": "0.1.0-compat.1",
   "description": "Draggable floating card with per-turn and whole-session token usage and CNY cost, replacing the built-in usage rows. | 可拖拽的用量与费用浮窗，替代本轮用量行与输入框统计。",
   "type": "module",
   "main": "index.js",
@@ -47,7 +47,7 @@
   },
   "engines": {
     "node": ">=22.15.0",
-    "dsh": "^0.2.2-rc.1"
+    "dsh": ">=0.4.0-rc.2 <0.5.0"
   },
   "dependencies": {
     "zod": "^4.6.7"

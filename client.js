@@ -119,14 +119,14 @@ window.__ModuleLoader__.load({
       'window.pricesReady': '价格表已加载',
       'window.pricesUnavailable': '价格表路由不可用，使用内置价目',
       'window.projectionOutdated': '宿主投影版本过旧，需要重启 Harness',
-      'window.hiddenOk': '原统计已隐藏',
+      'window.hiddenOk': '原统计保持显示',
       'window.hiddenWarn': '未能隐藏：{selectors}',
       'window.effectFailed': '效果文件加载失败',
       'window.partialCost': '部分模型未收录，合计仅含已知部分',
       'window.partial': '部分未收录',
       'window.resize': '拖动调整大小（双击恢复默认）',
       'window.pillHint': '点击展开，拖动移动',
-      'window.collapsedAria': '费用 {cost}，上下文占用 {percent}%，点击展开',
+      'window.collapsedAria': '输出速度 {speed}，上下文占用 {percent}%，点击展开',
       'window.dragHint': '拖动移动位置',
     }
 
@@ -192,14 +192,14 @@ window.__ModuleLoader__.load({
       'window.pricesReady': 'Price table loaded',
       'window.pricesUnavailable': 'Price route unavailable; built-in rates',
       'window.projectionOutdated': 'Host projection is outdated; restart the harness',
-      'window.hiddenOk': 'Original statistics hidden',
+      'window.hiddenOk': 'Original statistics remain visible',
       'window.hiddenWarn': 'Could not hide: {selectors}',
       'window.effectFailed': 'Effect file failed to load',
       'window.partialCost': 'Some models are unpriced; the total covers the known ones',
       'window.partial': 'partly unpriced',
       'window.resize': 'Drag to resize (double-click to reset)',
       'window.pillHint': 'Click to expand, drag to move',
-      'window.collapsedAria': 'Cost {cost}, context {percent}%, click to expand',
+      'window.collapsedAria': 'Speed {speed}, context {percent}%, click to expand',
       'window.dragHint': 'Drag to move',
     }
 
@@ -492,7 +492,7 @@ window.__ModuleLoader__.load({
     const CSS = `
 @property --ufw-orbit-angle{syntax:'<angle>';inherits:false;initial-value:0deg}
 .ufw-root{position:fixed;z-index:2147481000;box-sizing:border-box;color:var(--dsw-alias-label-primary,#161616);font-family:var(--dsw-font-family,system-ui);font-size:12px;line-height:1.5;--ufw-accent:var(--dsw-alias-state-business-primary,#4d6bfe);--ufw-border:var(--dsw-alias-border-l1,rgba(0,0,0,.09));--ufw-muted:var(--dsw-alias-label-tertiary,#8a8f98);--ufw-secondary:var(--dsw-alias-label-secondary,#555)}
-.ufw-card{position:relative;box-sizing:border-box;display:flex;flex-direction:column;width:320px;height:auto;min-height:0;max-width:calc(100vw - 16px);max-height:calc(100vh - 32px);border:1px solid var(--ufw-border);border-radius:14px;background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-2,#fff));box-shadow:var(--dsw-elevation-panel,0 14px 36px rgba(0,0,0,.14));overflow:hidden}
+.ufw-card{position:relative;box-sizing:border-box;display:flex;flex-direction:column;width:320px;height:auto;min-height:0;max-width:calc(100vw - 16px);max-height:calc(100vh - 32px);border:1px solid var(--ufw-border);border-radius:14px;background:var(--dsw-alias-bg-layer-2,#fff);box-shadow:var(--dsw-elevation-panel,0 14px 36px rgba(0,0,0,.14));overflow:hidden}
 .ufw-effect{position:absolute;inset:0;pointer-events:none;z-index:0;border-radius:inherit;overflow:hidden}
 .ufw-main{position:relative;z-index:1;display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
 .ufw-resize{position:absolute;z-index:3;width:14px;height:14px;touch-action:none}
@@ -582,7 +582,7 @@ window.__ModuleLoader__.load({
 .ufw-tick-static{display:block;white-space:nowrap}
 @keyframes ufw-tick-out{from{transform:translateY(0);opacity:1}to{transform:translateY(-100%);opacity:0}}
 @keyframes ufw-tick-in{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
-.ufw-collapsed{position:relative;display:flex;align-items:baseline;gap:6px;padding:6px 11px;border:1px solid var(--ufw-border);border-radius:999px;background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-2,#fff));box-shadow:var(--dsw-elevation-panel,0 8px 22px rgba(0,0,0,.14));cursor:grab;touch-action:none;font:inherit;font-size:11.5px;color:var(--dsw-alias-label-primary,#161616);white-space:nowrap}
+.ufw-collapsed{position:relative;display:flex;align-items:baseline;gap:6px;padding:6px 11px;border:1px solid var(--ufw-border);border-radius:999px;background:var(--dsw-alias-bg-layer-2,#fff);box-shadow:var(--dsw-elevation-panel,0 8px 22px rgba(0,0,0,.14));cursor:grab;touch-action:none;font:inherit;font-size:11.5px;color:var(--dsw-alias-label-primary,#161616);white-space:nowrap}
 .ufw-collapsed > .ufw-collapsed-seg{position:relative;z-index:1}
 .ufw-collapsed > .ufw-flow{z-index:0}
 .ufw-collapsed:active{cursor:grabbing}
@@ -591,7 +591,8 @@ window.__ModuleLoader__.load({
 .ufw-collapsed-label{font-size:10px;font-weight:400;color:var(--ufw-muted)}
 .ufw-collapsed-cost{font-variant-numeric:tabular-nums;font-weight:600}
 .ufw-collapsed-percent{font-size:11px;color:var(--ufw-secondary);font-variant-numeric:tabular-nums}
-.ufw-collapsed:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
+.ufw-collapsed-speed{font-size:11px;font-weight:600;color:var(--dsw-alias-label-primary,#161616);font-variant-numeric:tabular-nums}
+.ufw-collapsed:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary,#161616) 5%,var(--dsw-alias-bg-layer-2,#fff))}
 .ufw-collapsed:focus-visible{outline:2px solid var(--ufw-accent);outline-offset:2px}
 .ufw-collapsed-label{color:var(--ufw-muted);font-size:10px}
 .ufw-flow{position:absolute;inset:0;border-radius:inherit;pointer-events:none;overflow:hidden}
@@ -617,23 +618,10 @@ window.__ModuleLoader__.load({
 @media (prefers-reduced-motion:reduce){.ufw-effect::before,.ufw-flow::before,.ufw-dot[data-live="true"]{animation:none!important}.ufw-tick-old{display:none}.ufw-tick-new{animation:none}}
 .ufw-root[data-idle="true"] .ufw-tick-old{display:none}
 .ufw-root[data-idle="true"] .ufw-tick-new{animation:none}
-[data-composer-stats],[data-composer-stat],[data-composer-dock]{display:none!important}
-[data-turn-tail] button[aria-haspopup="dialog"]{display:none!important}
-[data-turn-tail] :is(span,div):has(>button[aria-haspopup="dialog"]){display:none!important}
-.dsh-claude-inline-stats,.dsh-claude-footer-line,.dsh-claude-context-meter,[data-dsh-claude-context-meter]{display:none!important}
 `
 
-    /** One selector per original statistic surface we intend to hide. */
-    const HIDE_TARGETS = [
-      '[data-composer-stats]',
-      '[data-composer-stat]',
-      '[data-composer-dock]',
-      '[data-turn-tail] button[aria-haspopup="dialog"]',
-      '.dsh-claude-inline-stats',
-      '.dsh-claude-footer-line',
-      '.dsh-claude-context-meter',
-      '[data-dsh-claude-context-meter]',
-    ]
+    /** The built-in statistics surfaces are left visible; nothing is hidden. */
+    const HIDE_TARGETS = []
 
     /** Collect selectors whose targets still paint after the stylesheet applies. */
     function probeHidden() {
@@ -736,11 +724,6 @@ window.__ModuleLoader__.load({
             entry.label === '' ? t('window.unknownModel') : entry.label),
           h('span', { key: 'tokens', className: 'ufw-model-total', title: formatExactTokens(entry.tokens) },
             h(SlideValue, { text: formatCompactTokens(entry.tokens) })),
-          h('span', {
-            key: 'cost',
-            className: 'ufw-model-cost',
-            title: entry.costKnown ? undefined : t('window.partialCost'),
-          }, h(SlideValue, { text: costText(entry.cost, entry.costKnown) })),
           h(Chevron, { key: 'chevron', open }),
         ]),
         open ? h('div', { key: 'fields', className: 'ufw-fields' }, fields.map(([label, value], index) => h('div', {
@@ -1653,7 +1636,6 @@ window.__ModuleLoader__.load({
       const warnings = []
       if (hideWarnings.length > 0) warnings.push(t('window.hiddenWarn', { selectors: hideWarnings.join(', ') }))
       if (effectError !== null) warnings.push(t('window.effectFailed'))
-      if (hostWarning !== null) warnings.push(t('window.pricesUnavailable'))
 
       if (collapsed) {
         return ReactDOM.createPortal(
@@ -1662,7 +1644,7 @@ window.__ModuleLoader__.load({
               type: 'button',
               className: 'ufw-collapsed',
               'aria-label': t('window.collapsedAria', {
-                cost: briefCostText,
+                speed: briefSpeedText,
                 percent: context === null ? '—' : `${context.percent}%`,
               }),
               title: t('window.pillHint'),
@@ -1674,9 +1656,9 @@ window.__ModuleLoader__.load({
             }, [
               h('span', { key: 'effect', className: 'ufw-effect', 'aria-hidden': 'true', ref: layerRef }),
               activeEffect === 'flow' ? h('span', { key: 'flow', className: 'ufw-flow', 'aria-hidden': 'true' }) : null,
-              h('span', { key: 'cost', className: 'ufw-collapsed-seg' }, [
-                h('span', { key: 'label', className: 'ufw-collapsed-label' }, t('window.cost')),
-                h('span', { key: 'value', className: 'ufw-collapsed-cost' }, h(SlideValue, { text: briefCostText })),
+              h('span', { key: 'speed', className: 'ufw-collapsed-seg' }, [
+                h('span', { key: 'label', className: 'ufw-collapsed-label' }, t('window.speed')),
+                h('span', { key: 'value', className: 'ufw-collapsed-speed' }, h(SlideValue, { text: briefSpeedText })),
               ]),
               h('span', { key: 'context', className: 'ufw-collapsed-seg' }, [
                 h('span', { key: 'label', className: 'ufw-collapsed-label' }, t('window.context')),
@@ -1720,12 +1702,6 @@ window.__ModuleLoader__.load({
           value: briefTokenText,
           title: formatExactTokens(displayTotal),
         }),
-        h(BriefRow, {
-          key: 'cost',
-          label: t('window.cost'),
-          value: briefCostText,
-          title: session.costKnown ? undefined : t('window.partialCost'),
-        }),
       ])
 
       const turnDuration = displayTurn === null
@@ -1736,17 +1712,11 @@ window.__ModuleLoader__.load({
             : null
         )
 
-      const turnCostValue = displayTurn === null
-        ? '—'
-        : liveActive && liveCost !== null
-          ? costText(combinedTurnCost + liveCost, combinedTurnCostKnown)
-          : costText(combinedTurnCost, combinedTurnCostKnown)
       const turnSpeedValue = liveCombinedSpeed !== null
         ? formatSpeed(liveCombinedSpeed)
         : formatSpeed(combinedTurnSpeed)
 
       const turnStatCells = displayTurn === null ? [] : [
-        h(Stat, { key: 'cost', label: t('window.turnCost'), value: turnCostValue }),
         h(Stat, { key: 'time', label: t('window.turnTime'), value: formatDuration(turnDuration) }),
         h(Stat, { key: 'speed', label: t('window.turnSpeed'), value: turnSpeedValue }),
         h(Stat, { key: 'hit', label: t('window.cacheHit'), value: displayTurn.cacheHit === null ? '—' : formatPercent(displayTurn.cacheHit) }),
@@ -1802,7 +1772,6 @@ window.__ModuleLoader__.load({
             subagentSessionCount > 0
               ? h('span', { key: 'subagents', className: 'ufw-note' }, t('window.withSubagents', { count: subagentSessionCount }))
               : null,
-            h('span', { key: 'cost', className: 'ufw-note', title: combinedSession.costKnown ? undefined : t('window.partialCost') }, briefCostText),
           ]),
           h('div', { key: 'stats', className: 'ufw-stats' }, [
             h(Stat, {
@@ -1851,62 +1820,12 @@ window.__ModuleLoader__.load({
             },
           }, LANG === 'zh' ? (effect.label?.zh ?? effect.id) : (effect.label?.en ?? effect.id)))),
         ]),
-        h('div', { className: 'ufw-section', key: 'prices' }, [
-          h('div', { className: 'ufw-section-title', key: 'title' }, t('window.priceTable')),
-          h('div', { className: 'ufw-status', key: 'hint' }, t('window.priceHint', { factor: priceDoc?.offPeakFactor ?? 0.5 })),
-          h('div', { className: 'ufw-status', key: 'path' }, t('window.pricePath', { path: priceDoc?.path ?? '' })),
-          h('div', { className: 'ufw-price-row', key: 'head' }, [
-            h('span', { key: 'm', className: 'ufw-status' }, t('window.modelId')),
-            h('span', { key: 'hit', className: 'ufw-status' }, t('window.cacheRead')),
-            h('span', { key: 'miss', className: 'ufw-status' }, t('window.input')),
-            h('span', { key: 'out', className: 'ufw-status' }, t('window.output')),
-          ]),
-          Object.entries(draftPrices).sort(([left], [right]) => (left < right ? -1 : 1)).map(([id, row]) => h('div', { className: 'ufw-price-row', key: id }, [
-            h('span', { key: 'id', className: 'ufw-price-model', title: id }, id),
-            h('input', {
-              key: 'hit', type: 'number', min: '0', step: '0.0001', value: row.cacheHit,
-              'aria-label': `${id} ${t('window.cacheRead')}`,
-              onChange: (event) => setDraftPrices((current) => ({ ...current, [id]: { ...current[id], cacheHit: event.target.value } })),
-            }),
-            h('input', {
-              key: 'miss', type: 'number', min: '0', step: '0.0001', value: row.cacheMiss,
-              'aria-label': `${id} ${t('window.input')}`,
-              onChange: (event) => setDraftPrices((current) => ({ ...current, [id]: { ...current[id], cacheMiss: event.target.value } })),
-            }),
-            h('input', {
-              key: 'out', type: 'number', min: '0', step: '0.0001', value: row.output,
-              'aria-label': `${id} ${t('window.output')}`,
-              onChange: (event) => setDraftPrices((current) => ({ ...current, [id]: { ...current[id], output: event.target.value } })),
-            }),
-          ])),
-          h('div', { className: 'ufw-add', key: 'add' }, [
-            h('input', {
-              key: 'input', type: 'text', value: newModel, placeholder: t('window.modelId'),
-              onChange: (event) => setNewModel(event.target.value),
-              onKeyDown: (event) => {
-                if (event.key === 'Enter') addModel()
-              },
-            }),
-            h('button', { key: 'button', type: 'button', className: 'ufw-btn', onClick: addModel }, t('window.addModel')),
-          ]),
-          h('div', { className: 'ufw-actions', key: 'actions' }, [
-            h('button', { key: 'save', type: 'button', className: 'ufw-btn', 'data-primary': 'true', onClick: submitPrices, disabled: priceStatus === 'saving' }, t('window.save')),
-            h('button', { key: 'reset', type: 'button', className: 'ufw-btn', onClick: resetPrices, disabled: priceStatus === 'saving' }, t('window.reset')),
-            h('button', { key: 'back', type: 'button', className: 'ufw-btn', onClick: () => setView('brief') }, t('window.back')),
-          ]),
-          priceStatus === null ? null : h('div', {
-            key: 'status',
-            className: 'ufw-status',
-            'data-error': priceStatus === 'failed' || priceStatus === 'invalid' ? 'true' : undefined,
-          }, priceStatus === 'saved' ? t('window.saved') : priceStatus === 'invalid' ? t('window.invalid') : priceStatus === 'failed' ? t('window.saveFailed') : ''),
-        ]),
         h('div', { className: 'ufw-section', key: 'diagnostics' }, [
           h('div', { className: 'ufw-section-title', key: 'title' }, t('window.diagnostics')),
           h('div', { className: 'ufw-status', key: 'host' }, projected === undefined ? t('window.hostMissing') : t('window.hostReady')),
-          projected !== undefined && projected?.version !== 2
+          projected !== undefined && projected?.version !== 3
             ? h('div', { className: 'ufw-warn', key: 'outdated' }, t('window.projectionOutdated'))
             : null,
-          h('div', { className: 'ufw-status', key: 'prices' }, hostReady ? t('window.pricesReady') : t('window.pricesUnavailable')),
           h('div', {
             className: 'ufw-status',
             key: 'hidden',

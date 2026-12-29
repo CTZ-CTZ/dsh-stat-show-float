@@ -105,7 +105,7 @@ test('the subagent route aggregates child turns for a live parent', async () => 
         definition = value
         return { dispose: async () => {} }
       },
-      snapshot: (session) => {
+      getProjections: (session) => {
         if (session === parent) return { values: { subagentCatalog: [{ id: 'child', label: 'Child' }] } }
         if (session === child) {
           return { values: { statShowFloat: { version: 3, sessionId: 'child', turns: [childTurn], totals: [] }, subagentCatalog: [] } }
@@ -156,7 +156,7 @@ test('the subagent route folds a completed child from persistence', async () => 
   const ctx = {
     sessionProjections: {
       register: async () => ({ dispose: async () => {} }),
-      snapshot: (session) => (session === parent
+      getProjections: (session) => (session === parent
         ? { values: { subagentCatalog: [{ id: 'stored-child', label: 'Stored' }] } }
         : { values: {} }),
     },

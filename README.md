@@ -2,6 +2,25 @@
 
 [English](README.en.md) | 中文
 
+> **Fork 说明（CTZ-CTZ/dsh-stat-show-float）**
+>
+> 本仓库 fork 自 [RaiuSuinTawo/dsh-stat-show-float](https://github.com/RaiuSuinTawo/dsh-stat-show-float)，为适配 DSH `0.4.0-rc.2` 做了以下修改（版本号 `0.1.0-compat.1`）：
+>
+> - **兼容 DSH 0.4**：投影读取改用 `ctx.sessionProjections.getProjections()`；移除已失效的 `connection.requestRejection`；`engines.dsh` 放宽为 `>=0.4.0-rc.2 <0.5.0`。
+> - **界面不显示费用信息**：去掉各项费用读数、计费单价设置与价格诊断（内部计价代码保留，`ctx.statShowFloat` 服务不变）。
+> - **浮窗/胶囊改为不透明实色**（使用主题 `--dsw-alias-bg-layer-2`）。
+> - **收起胶囊实时显示输出速度**（与简要卡片同一口径；流式输出中每 800ms 估算刷新，结算后切换为真实解码速度）。
+> - **不再隐藏 DSH 原生底部统计行**，原统计与浮窗同时显示。
+> - 修正设置 → 诊断里的投影版本检查（`version: 3`），不再误报「宿主投影版本过旧」。
+>
+> 从本 fork 安装：
+>
+> ```sh
+> dsh plugin --profile web add github:CTZ-CTZ/dsh-stat-show-float
+> ```
+>
+> 或在本地目录安装 / 测试：`dsh plugin --profile web add link:<本仓库绝对路径>`。下文部分内容仍沿用上游说明（例如费用、隐藏原统计的描述）。
+
 把「每条回答末尾的本轮用量」和输入框下方的统计行，替换成一个可拖拽的浮窗；浮窗里给出**每次请求结算时刻**的精确 token 与人民币费用，并提供一个可被其它客户端插件读取的 `ctx.statShowFloat` 服务。
 
 ## 界面
