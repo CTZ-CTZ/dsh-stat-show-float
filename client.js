@@ -126,7 +126,7 @@ window.__ModuleLoader__.load({
       'window.partial': '部分未收录',
       'window.resize': '拖动调整大小（双击恢复默认）',
       'window.pillHint': '点击展开，拖动移动',
-      'window.collapsedAria': '输出速度 {speed}，上下文占用 {percent}%，点击展开',
+      'window.collapsedAria': '输出速度 {speed}，Token 总量 {tokens}，上下文占用 {percent}%，点击展开',
       'window.dragHint': '拖动移动位置',
     }
 
@@ -199,7 +199,7 @@ window.__ModuleLoader__.load({
       'window.partial': 'partly unpriced',
       'window.resize': 'Drag to resize (double-click to reset)',
       'window.pillHint': 'Click to expand, drag to move',
-      'window.collapsedAria': 'Speed {speed}, context {percent}%, click to expand',
+      'window.collapsedAria': 'Speed {speed}, total tokens {tokens}, context {percent}%, click to expand',
       'window.dragHint': 'Drag to move',
     }
 
@@ -592,6 +592,7 @@ window.__ModuleLoader__.load({
 .ufw-collapsed-cost{font-variant-numeric:tabular-nums;font-weight:600}
 .ufw-collapsed-percent{font-size:11px;color:var(--ufw-secondary);font-variant-numeric:tabular-nums}
 .ufw-collapsed-speed{font-size:11px;font-weight:600;color:var(--dsw-alias-label-primary,#161616);font-variant-numeric:tabular-nums}
+.ufw-collapsed-tokens{font-size:11px;font-weight:600;color:var(--dsw-alias-label-primary,#161616);font-variant-numeric:tabular-nums}
 .ufw-collapsed:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary,#161616) 5%,var(--dsw-alias-bg-layer-2,#fff))}
 .ufw-collapsed:focus-visible{outline:2px solid var(--ufw-accent);outline-offset:2px}
 .ufw-collapsed-label{color:var(--ufw-muted);font-size:10px}
@@ -1645,6 +1646,7 @@ window.__ModuleLoader__.load({
               className: 'ufw-collapsed',
               'aria-label': t('window.collapsedAria', {
                 speed: briefSpeedText,
+                tokens: briefTokenText,
                 percent: context === null ? '—' : `${context.percent}%`,
               }),
               title: t('window.pillHint'),
@@ -1659,6 +1661,10 @@ window.__ModuleLoader__.load({
               h('span', { key: 'speed', className: 'ufw-collapsed-seg' }, [
                 h('span', { key: 'label', className: 'ufw-collapsed-label' }, t('window.speed')),
                 h('span', { key: 'value', className: 'ufw-collapsed-speed' }, h(SlideValue, { text: briefSpeedText })),
+              ]),
+              h('span', { key: 'tokens', className: 'ufw-collapsed-seg' }, [
+                h('span', { key: 'label', className: 'ufw-collapsed-label' }, t('window.tokens')),
+                h('span', { key: 'value', className: 'ufw-collapsed-tokens' }, h(SlideValue, { text: briefTokenText })),
               ]),
               h('span', { key: 'context', className: 'ufw-collapsed-seg' }, [
                 h('span', { key: 'label', className: 'ufw-collapsed-label' }, t('window.context')),
